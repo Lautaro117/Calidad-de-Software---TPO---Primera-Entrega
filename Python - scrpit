@@ -1,0 +1,48 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+ 
+# 1. Generación de datos simulados de la Base de Datos
+conexiones = np.array([10, 50, 100, 250, 500, 750, 1000])
+ 
+# Simulamos que sin índices, el tiempo crece de forma casi exponencial por los bloqueos
+tiempo_sin_optimizar = conexiones * 1.5 + (conexiones ** 2) / 400
+ 
+# Simulamos que con índices, el crecimiento es logarítmico/lineal suave
+tiempo_optimizado = conexiones * 0.2 + np.log(conexiones) * 10
+ 
+# Crear un DataFrame de Pandas
+df_db = pd.DataFrame({
+    'Conexiones_Concurrentes': conexiones,
+    'Tiempo_Ejecucion_Actual_ms': tiempo_sin_optimizar,
+    'Tiempo_Ejecucion_Proyectado_ms': tiempo_optimizado
+})
+ 
+# 2. Visualización
+plt.figure(figsize=(10, 6))
+ 
+# Línea del estado actual (Problema)
+plt.plot(df_db['Conexiones_Concurrentes'], df_db['Tiempo_Ejecucion_Actual_ms'],
+         marker='o', color='#D62828', linewidth=2.5, label='Actual (Full Table Scan)')
+ 
+# Línea del estado mejorado (Solución propuesta)
+plt.plot(df_db['Conexiones_Concurrentes'], df_db['Tiempo_Ejecucion_Proyectado_ms'],
+         marker='s', color='#2A9D8F', linewidth=2.5, label='Optimizado (Index Seek)')
+ 
+# Umbral de tolerancia de la BD
+plt.axhline(y=1000, color='#333333', linestyle='--', label='Umbral Crítico (1000 ms)')
+ 
+# Formateo del gráfico
+plt.title('Rendimiento de Base de Datos: Tiempo de Ejecución vs Concurrencia', fontsize=14, fontweight='bold')
+plt.xlabel('Conexiones Concurrentes', fontsize=12)
+plt.ylabel('Tiempo de Ejecución de Consulta (ms)', fontsize=12)
+plt.grid(True, linestyle=':', alpha=0.7)
+plt.legend(loc='upper left')
+ 
+# Resaltar zona de riesgo
+plt.fill_between(df_db['Conexiones_Concurrentes'], 1000, df_db['Tiempo_Ejecucion_Actual_ms'],
+                 where=(df_db['Tiempo_Ejecucion_Actual_ms'] > 1000), color='#F77F00', alpha=0.2)
+ 
+plt.tight_layout()
+# plt.savefig('rendimiento_db.png', dpi=300)
+plt.show()
