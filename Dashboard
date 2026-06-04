@@ -1,0 +1,86 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+ 
+# Semilla para resultados reproducibles
+np.random.seed(42)
+ 
+# Crear la figura para el Dashboard (2x2)
+fig, axs = plt.subplots(2, 2, figsize=(15, 10))
+fig.suptitle('Dashboard Cuantitativo: Análisis de Atributo de Rendimiento', fontsize=18, fontweight='bold', y=0.98)
+ 
+# ==========================================
+# 1. Tiempos de Respuesta Actuales (Histograma)
+# Responde a: "tiempos de respuesta actuales"
+# ==========================================
+# Simulamos 1000 peticiones en hora pico
+tiempos_actuales = np.random.lognormal(mean=6.5, sigma=0.6, size=1000)
+axs[0, 0].hist(tiempos_actuales, bins=40, color='#E63946', edgecolor='black', alpha=0.8)
+axs[0, 0].axvline(x=1000, color='#1D3557', linestyle='dashed', linewidth=2, label='Umbral Aceptable (1000 ms)')
+axs[0, 0].set_title('1. Distribución de Tiempos de Respuesta Actuales', fontsize=12, fontweight='bold')
+axs[0, 0].set_xlabel('Tiempo de Respuesta (ms)')
+axs[0, 0].set_ylabel('Frecuencia (N° de Peticiones)')
+axs[0, 0].set_xlim(0, 5000)
+axs[0, 0].legend()
+ 
+# ==========================================
+# 2. Impacto del Volumen de Datos
+# Responde a: "volumen de datos"
+# ==========================================
+meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun']
+volumen_gb = np.array([50, 85, 150, 240, 380, 550])
+tiempo_busqueda = volumen_gb * 3.5 + (volumen_gb**1.2) # Crecimiento no lineal por falta de índices
+ 
+ax2 = axs[0, 1]
+ax2_twin = ax2.twinx()
+ax2.bar(meses, volumen_gb, color='#457B9D', alpha=0.6, label='Volumen DB (GB)')
+ax2_twin.plot(meses, tiempo_busqueda, color='#D62828', marker='o', linewidth=3, label='Latencia Media (ms)')
+ 
+ax2.set_title('2. Crecimiento del Volumen de Datos vs Latencia', fontsize=12, fontweight='bold')
+ax2.set_ylabel('Volumen de Datos (GB)')
+ax2_twin.set_ylabel('Latencia Media (ms)')
+# Unir leyendas
+lines_1, labels_1 = ax2.get_legend_handles_labels()
+lines_2, labels_2 = ax2_twin.get_legend_handles_labels()
+ax2.legend(lines_1 + lines_2, labels_1 + labels_2, loc='upper left')
+ 
+# ==========================================
+# 3. El gráfico original (Concurrencia vs Tiempo)
+# Muestra el punto crítico técnico
+# ==========================================
+conexiones = np.array([10, 50, 100, 250, 500, 750, 1000])
+tiempo_sin_optimizar = conexiones * 1.5 + (conexiones ** 2) / 400
+tiempo_optimizado = conexiones * 0.2 + np.log(conexiones) * 10
+ 
+axs[1, 0].plot(conexiones, tiempo_sin_optimizar, marker='o', color='#D62828', linewidth=2.5, label='Actual (Full Table Scan)')
+axs[1, 0].plot(conexiones, tiempo_optimizado, marker='s', color='#2A9D8F', linewidth=2.5, label='Optimizado (Index Seek)')
+axs[1, 0].axhline(y=1000, color='#333333', linestyle='--', label='Umbral Crítico')
+axs[1, 0].fill_between(conexiones, 1000, tiempo_sin_optimizar, where=(tiempo_sin_optimizar > 1000), color='#F77F00', alpha=0.2)
+ 
+axs[1, 0].set_title('3. Degradación por Alta Concurrencia', fontsize=12, fontweight='bold')
+axs[1, 0].set_xlabel('Conexiones Concurrentes')
+axs[1, 0].set_ylabel('Tiempo de Ejecución (ms)')
+axs[1, 0].legend(loc='upper left')
+axs[1, 0].grid(True, linestyle=':', alpha=0.7)
+ 
+# ==========================================
+# 4. Impacto Medido sobre Usuarios
+# Responde a: "impacto medido sobre usuarios"
+# ==========================================
+horas_pico = ['17:00', '18:00', '19:00', '20:00']
+tasa_exito = [85, 60, 55, 78] # Porcentaje de peticiones exitosas < 1s
+tasa_timeout = [15, 40, 45, 22] # Peticiones > 2s o fallidas
+ 
+axs[1, 1].bar(horas_pico, tasa_exito, color='#2A9D8F', label='Éxito (Aceptable)')
+axs[1, 1].bar(horas_pico, tasa_timeout, bottom=tasa_exito, color='#E63946', label='Timeouts / Demoras Críticas')
+ 
+axs[1, 1].set_title('4. Impacto en la Experiencia de Usuario (Horas Pico)', fontsize=12, fontweight='bold')
+axs[1, 1].set_xlabel('Franja Horaria')
+axs[1, 1].set_ylabel('Porcentaje de Peticiones (%)')
+axs[1, 1].legend()
+axs[1, 1].grid(axis='y', linestyle='--', alpha=0.5)
+ 
+# Ajuste final de layout
+plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+# plt.savefig('dashboard_rendimiento_completo.png', dpi=300)
+plt.show()
